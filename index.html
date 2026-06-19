@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aw, Snap!</title>
+    <style>
+        /* Base Reset */
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #ffffff;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+            user-select: none;
+            color: #202124;
+        }
+
+        /* --- FAKE CHROME SCREEN --- */
+        #init-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+            max-width: 600px;
+            padding: 20px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        .crash-icon {
+            color: #5f6368;
+            margin-bottom: 24px;
+        }
+
+        .crash-icon svg { width: 48px; height: 48px; }
+
+        #init-screen h1 {
+            font-size: 1.75rem;
+            font-weight: 400;
+            margin: 0 0 16px 0;
+            letter-spacing: -0.2px;
+        }
+
+        #init-screen p {
+            font-size: 1rem;
+            line-height: 1.5;
+            color: #5f6368;
+            margin: 0 0 24px 0;
+        }
+
+        .action-button {
+            background-color: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 16px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s, box-shadow 0.2s;
+            letter-spacing: 0.25px;
+        }
+
+        .action-button:hover {
+            background-color: #1b66c9;
+            box-shadow: 0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
+        }
+
+        .error-code {
+            font-size: 0.75rem;
+            color: #5f6368;
+            margin-top: 32px;
+        }
+
+        /* --- GLITCH EFFECT --- */
+        #glitch-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: white;
+            z-index: 999;
+            mix-blend-mode: exclusion;
+            pointer-events: none;
+        }
+
+        .glitch-anim {
+            display: block !important;
+            animation: glitch-skew 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) both infinite;
+        }
+
+        @keyframes glitch-skew {
+            0% { transform: skew(0deg); background: white; }
+            20% { transform: skew(-20deg); background: red; filter: invert(1); }
+            40% { transform: skew(20deg); background: blue; }
+            60% { transform: skew(0deg); filter: invert(0); }
+            80% { transform: skew(10deg); background: black; }
+            100% { transform: skew(0deg); }
+        }
+
+        /* --- TERMINAL SCREEN --- */
+        #virus-screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            background-color: #050505;
+            color: #00ff41;
+            font-family: 'Consolas', 'Courier New', monospace;
+            flex-direction: column;
+            padding: 30px;
+            box-sizing: border-box;
+            position: relative;
+            cursor: none;
+            text-shadow: 0 0 5px rgba(0, 255, 65, 0.4);
+        }
+
+        /* CRT Scanline Overlay */
+        #virus-screen::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 2;
+            background-size: 100% 4px, 3px 100%;
+            pointer-events: none;
+        }
+
+        #console-output {
+            flex-grow: 1;
+            overflow-y: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            word-wrap: break-word;
+            font-size: 16px;
+            line-height: 1.4;
+            z-index: 1;
+        }
+
+        .line { margin: 2px 0; }
+        .error { color: #ff3333; text-shadow: 0 0 5px rgba(255, 51, 51, 0.6); }
+        .warning { color: #ffeb3b; text-shadow: 0 0 5px rgba(255, 235, 59, 0.6); }
+        .highlight { background-color: #00ff41; color: #050505; text-shadow: none; padding: 0 4px; }
+
+        /* --- ALERT BOX --- */
+        #alert-box {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #000;
+            color: #fff;
+            border: 2px solid #ff003c;
+            padding: 40px;
+            text-align: center;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            z-index: 10;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 0 50px rgba(255, 0, 60, 0.5), inset 0 0 20px rgba(255, 0, 60, 0.2);
+            animation: alert-pulse 1s infinite;
+        }
+
+        #alert-box h1 {
+            color: #ff003c;
+            margin: 0 0 10px 0;
+            font-size: 2.5rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        #alert-box p {
+            font-size: 1.1rem;
+            color: #ccc;
+            margin: 0;
+        }
+
+        @keyframes alert-pulse {
+            0% { box-shadow: 0 0 30px rgba(255, 0, 60, 0.3); border-color: #ff003c; }
+            50% { box-shadow: 0 0 60px rgba(255, 0, 60, 0.8); border-color: #ff4d79; }
+            100% { box-shadow: 0 0 30px rgba(255, 0, 60, 0.3); border-color: #ff003c; }
+        }
+
+        /* --- REVEAL SCREEN --- */
+        #reveal-box {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #ffffff;
+            color: #202124;
+            border-radius: 12px;
+            padding: 50px;
+            text-align: center;
+            z-index: 20;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            cursor: default;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+        }
+
+        #reveal-box h1 {
+            color: #1a73e8;
+            margin: 0 0 15px 0;
+            font-size: 2.5rem;
+        }
+
+        #reveal-box p {
+            font-size: 1.1rem;
+            color: #5f6368;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Glitch Overlay -->
+    <div id="glitch-overlay"></div>
+
+    <!-- Fake Chrome Error Screen -->
+    <div id="init-screen">
+        <div class="crash-icon">
+            <svg focusable="false" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"></path>
+            </svg>
+        </div>
+        <h1>Aw, Snap!</h1>
+        <p>Something went wrong while displaying this webpage. To continue, reload or go to another page.</p>
+        <button class="action-button" onclick="startPrank()">Reload</button>
+        <div class="error-code">Error code: STATUS_ACCESS_VIOLATION</div>
+    </div>
+
+    <!-- The "Virus" Terminal Screen -->
+    <div id="virus-screen">
+        <div id="console-output"></div>
+    </div>
+
+    <!-- Severe Alert Box -->
+    <div id="alert-box">
+        <h1>Critical Breach</h1>
+        <p>ROOT PRIVILEGES COMPROMISED. UNAUTHORIZED EXFILTRATION IN PROGRESS.</p>
+    </div>
+
+    <!-- The Reveal -->
+    <div id="reveal-box">
+        <h1>Gotcha! 😜</h1>
+        <p>Take a deep breath. It's just a prank!</p>
+        <p>Your browser and system are perfectly safe.</p>
+        <button class="action-button" style="margin-top: 25px; padding: 12px 24px; font-size: 1rem;" onclick="location.reload()">Return to Normal</button>
+    </div>
+
+    <script>
+        const initScreen = document.getElementById('init-screen');
+        const glitchOverlay = document.getElementById('glitch-overlay');
+        const virusScreen = document.getElementById('virus-screen');
+        const consoleOutput = document.getElementById('console-output');
+        const alertBox = document.getElementById('alert-box');
+        const revealBox = document.getElementById('reveal-box');
+
+        const phrases = [
+            { text: "> Initiating forced tab recovery...", class: "" },
+            { text: "[FATAL ERROR] V8 Engine segmentation fault at 0x00007FFB", class: "error" },
+            { text: "> Bypassing Chrome Sandbox isolation...", class: "warning" },
+            { text: "[SUCCESS] Thread hijacking complete.", class: "highlight" },
+            { text: "> Injecting payload into svchost.exe...", class: "" },
+            { text: "> Accessing local directory: AppData\\Local\\Google\\Chrome\\User Data", class: "" },
+            { text: "> Extracting encrypted passwords (Login Data)...", class: "" },
+            { text: "> Extracting session cookies...", class: "" },
+            { text: "[WARNING] Windows Defender heuristic scan triggered.", class: "warning" },
+            { text: "> Disabling real-time protection protocols...", class: "" },
+            { text: "[SUCCESS] Antivirus disabled.", class: "highlight" },
+            { text: "> Compressing user directories...", class: "" },
+            { text: "> Establishing reverse shell to 185.199.108.153...", class: "" },
+            { text: "[CONNECTED] Handshake successful.", class: "highlight" },
+            { text: "> Exfiltrating data packet 1/89...", class: "" },
+            { text: "> Exfiltrating data packet 2/89...", class: "" },
+            { text: "> Exfiltrating data packet 3/89...", class: "" },
+            { text: "[FATAL] Kernel level panic detected. System stability critical.", class: "error" },
+            { text: "> Encrypting local drives (AES-256)...", class: "error" }
+        ];
+
+        let isPrankRunning = false;
+
+        async function startPrank() {
+            if (isPrankRunning) return;
+            isPrankRunning = true;
+
+            // 1. Fullscreen request
+            try {
+                if (document.documentElement.requestFullscreen) {
+                    await document.documentElement.requestFullscreen();
+                }
+            } catch (e) {
+                console.log("Fullscreen request denied.");
+            }
+
+            // 2. Trigger Glitch Effect
+            glitchOverlay.classList.add('glitch-anim');
+            
+            // 3. Swap screens during the glitch
+            setTimeout(() => {
+                initScreen.style.display = 'none';
+                virusScreen.style.display = 'flex';
+                document.body.style.backgroundColor = '#050505';
+            }, 150);
+
+            // 4. End Glitch and start terminal
+            setTimeout(() => {
+                glitchOverlay.classList.remove('glitch-anim');
+                runConsoleSimulation();
+            }, 400);
+        }
+
+        // Typing effect helper
+        async function typeLine(text, className) {
+            const line = document.createElement('div');
+            line.className = `line ${className}`;
+            consoleOutput.appendChild(line);
+
+            // Keep DOM clean
+            if (consoleOutput.children.length > 35) {
+                consoleOutput.removeChild(consoleOutput.firstChild);
+            }
+
+            // Type out characters fast
+            for (let i = 0; i < text.length; i++) {
+                line.textContent += text.charAt(i);
+                // Tiny random delay for realistic typing feel, unless it's a fast dump
+                await new Promise(r => setTimeout(r, Math.random() * 15 + 5)); 
+            }
+        }
+
+        async function runConsoleSimulation() {
+            let step = 0;
+            
+            const loop = async () => {
+                if (step < phrases.length) {
+                    await typeLine(phrases[step].text, phrases[step].class);
+                    step++;
+                    
+                    // Show alert box midway through
+                    if (step === 12) {
+                        alertBox.style.display = 'block';
+                    }
+
+                    // Variable delay between lines
+                    const delay = Math.random() * 400 + 100;
+                    setTimeout(loop, delay);
+                } else {
+                    // Fast garbage data phase
+                    const garbageLoop = setInterval(() => {
+                        const randomHex = Math.random().toString(16).substr(2, 8).toUpperCase();
+                        const randomMem = Math.random().toString(16).substr(2, 4).toUpperCase();
+                        const line = document.createElement('div');
+                        line.className = 'line';
+                        line.textContent = `0x${randomMem} : 0x${randomHex} WRITE_FAULT`;
+                        consoleOutput.appendChild(line);
+                        
+                        if (consoleOutput.children.length > 35) {
+                            consoleOutput.removeChild(consoleOutput.firstChild);
+                        }
+                    }, 50);
+
+                    // End prank
+                    setTimeout(() => {
+                        clearInterval(garbageLoop);
+                        showReveal();
+                    }, 3000);
+                }
+            };
+
+            loop();
+        }
+
+        function showReveal() {
+            alertBox.style.display = 'none';
+            virusScreen.style.filter = 'blur(4px) brightness(0.3)'; // Cinematic blur on background
+            
+            revealBox.style.display = 'block';
+            document.body.style.cursor = 'default';
+            
+            // Fade in effect
+            setTimeout(() => {
+                revealBox.style.opacity = '1';
+            }, 100);
+            
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(err => console.log("Could not exit fullscreen", err));
+            }
+        }
+    </script>
+</body>
+</html>
